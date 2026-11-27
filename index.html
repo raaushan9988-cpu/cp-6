@@ -1,0 +1,1388 @@
+Conversation Log
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TWO BINS, ONE BAG — Realistic Waste Segregation Simulator (CP6 Prototype)</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dce4e1;
+      --text: #162420;
+      --muted: #52635e;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --wet: #15803d;
+      --wet-bg: #ecfdf5;
+      --wet-border: #86efac;
+      --dry: #1d4ed8;
+      --dry-bg: #eff6ff;
+      --dry-border: #93c5fd;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --shadow: 0 6px 20px rgba(15, 35, 30, 0.06);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: #0f2924;
+      color: #e6f2ef;
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid #1d3f38;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #16a34a, #2563eb);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 15px; font-weight: 800; letter-spacing: 0.4px; }
+    .brand p { font-size: 11px; color: #99b8b0; }
+
+    .nav-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #82a39b;
+      margin: 22px 0 8px 8px;
+      font-weight: 700;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: #d5e6e2;
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-btn.active { background: #145349; color: #ffffff; box-shadow: inset 3px 0 0 #34d399; }
+
+    .cp-badge-box {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 12px;
+    }
+    .cp-badge {
+      display: inline-block;
+      background: #10b981;
+      color: #052e25;
+      font-weight: 800;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+    .cp-badge-box p { color: #b7d1cb; font-size: 11.5px; line-height: 1.45; }
+
+    /* Main Content */
+    .main {
+      padding: 24px 32px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .topbar h2 { font-size: 22px; font-weight: 800; color: var(--text); }
+    .topbar p { font-size: 13.5px; color: var(--muted); }
+
+    .top-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: #f1f5f4; border-color: #b8c7c2; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-learn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .btn-learn:hover { background: #fde68a; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover { background: #fee2e2; }
+
+    /* View Switching */
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    /* Control Strip */
+    .control-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .control-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .control-group label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .control-group input {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      width: 140px;
+    }
+    .diff-pills { display: flex; gap: 6px; background: var(--surface-alt); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+    .diff-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .diff-btn.active { background: var(--primary); color: #fff; }
+
+    .mode-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      background: var(--surface-alt);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    /* KPI Metrics */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-title { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 24px; font-weight: 800; margin: 2px 0; color: var(--text); }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    /* Awareness Tip Banner */
+    .awareness-strip {
+      background: #ecfeff;
+      border: 1px solid #a5f3fc;
+      color: #155e75;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .awareness-strip strong { color: #0e7490; }
+
+    /* Instant Feedback Banner (CP6 Upgrade) */
+    .feedback-banner {
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      animation: slideDown 0.2s ease;
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .feedback-banner.show { display: flex; }
+    .feedback-banner.correct {
+      background: var(--wet-bg);
+      border: 1.5px solid var(--wet-border);
+      color: #14532d;
+    }
+    .feedback-banner.wrong {
+      background: var(--danger-bg);
+      border: 1.5px solid #fca5a5;
+      color: #7f1d1d;
+    }
+    .feedback-title { font-weight: 800; font-size: 14.5px; margin-bottom: 3px; }
+    .feedback-desc { font-size: 13.5px; }
+
+    /* Arena Grid */
+    .arena-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    /* Specimen Card */
+    .specimen-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .specimen-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .specimen-header h3 { font-size: 15px; font-weight: 800; }
+    .item-counter {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .drag-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 2px dashed #94a3b8;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .drag-card:hover {
+      border-color: var(--primary);
+      box-shadow: 0 10px 24px rgba(15, 118, 110, 0.12);
+      transform: translateY(-2px);
+    }
+    .drag-card:active { cursor: grabbing; transform: scale(0.98); }
+
+    .specimen-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--primary);
+      background: #ccfbf1;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .specimen-visual {
+      width: 140px;
+      height: 140px;
+      margin: 0 auto 12px;
+      border-radius: 16px;
+      background: #f1f5f9;
+      display: grid;
+      place-items: center;
+      border: 1px solid #e2e8f0;
+    }
+    .specimen-name { font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+    .specimen-clue { font-size: 12.5px; color: var(--muted); }
+
+    .deposit-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .btn-wet {
+      background: var(--wet);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .btn-wet:hover { background: #166534; }
+    .btn-dry {
+      background: var(--dry);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .btn-dry:hover { background: #1e40af; }
+    .btn-wet:active, .btn-dry:active { transform: scale(0.97); }
+
+    /* Bins Panel */
+    .bins-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .bins-header h3 { font-size: 16px; font-weight: 800; }
+    .bins-header p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+
+    .bins-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      flex: 1;
+    }
+    .bin-dropzone {
+      border-radius: 16px;
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      min-height: 290px;
+      position: relative;
+    }
+    .bin-wet {
+      background: var(--wet-bg);
+      border: 2.5px dashed var(--wet);
+    }
+    .bin-wet:hover, .bin-wet.drag-over {
+      background: #d1fae5;
+      transform: scale(1.02);
+      box-shadow: 0 12px 26px rgba(21, 128, 61, 0.18);
+    }
+    .bin-dry {
+      background: var(--dry-bg);
+      border: 2.5px dashed var(--dry);
+    }
+    .bin-dry:hover, .bin-dry.drag-over {
+      background: #dbeafe;
+      transform: scale(1.02);
+      box-shadow: 0 12px 26px rgba(29, 78, 216, 0.18);
+    }
+
+    .bin-icon-wrap {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 34px;
+      margin-bottom: 10px;
+    }
+    .bin-wet .bin-icon-wrap { background: #bbf7d0; }
+    .bin-dry .bin-icon-wrap { background: #bfdbfe; }
+
+    .bin-title { font-size: 18px; font-weight: 900; letter-spacing: 0.4px; }
+    .bin-wet .bin-title { color: var(--wet); }
+    .bin-dry .bin-title { color: var(--dry); }
+
+    .bin-sub { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 10px; }
+    .bin-rules {
+      font-size: 12px;
+      color: var(--text);
+      background: rgba(255,255,255,0.75);
+      padding: 10px 12px;
+      border-radius: 10px;
+      width: 100%;
+      text-align: left;
+      line-height: 1.45;
+    }
+    .bin-count {
+      margin-top: 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+    }
+
+    /* Learn Mode View (CP6 Upgrade) */
+    .learn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .learn-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 22px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .learn-card h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+    .learn-card ul { padding-left: 18px; font-size: 13.5px; color: var(--text); }
+    .learn-card li { margin-bottom: 6px; }
+
+    .flashcard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .flashcard {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .flashcard-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .badge-wet { background: #dcfce7; color: #166534; }
+    .badge-dry { background: #dbeafe; color: #1e40af; }
+
+    /* Admin Dashboard */
+    .admin-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+      margin-bottom: 20px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { background: var(--surface-alt); font-weight: 700; color: var(--muted); font-size: 11.5px; text-transform: uppercase; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      max-width: 720px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 24px 28px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+    .modal h2 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-box strong { display: block; font-size: 20px; color: var(--primary); }
+    .stat-box span { font-size: 11.5px; color: var(--muted); }
+
+    .mistake-box {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 14px 0;
+    }
+    .mistake-box h4 { color: #991b1b; font-size: 14px; margin-bottom: 8px; }
+    .mistake-item {
+      background: #fff;
+      border: 1px solid #fee2e2;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+
+    @media (max-width: 960px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { padding: 16px; }
+      .arena-grid, .learn-grid, .bins-grid { grid-template-columns: 1fr; }
+      .kpi-grid, .admin-kpis, .summary-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <div class="brand-icon">2B1B</div>
+        <div>
+          <h1>TWO BINS, ONE BAG</h1>
+          <p>Municipal Segregation Lab</p>
+        </div>
+      </div>
+
+      <div class="nav-label">Workspace Modules</div>
+      <button class="nav-btn active" data-view="arena" onclick="switchView('arena', this)">🎯 Simulation Arena</button>
+      <button class="nav-btn" data-view="learn" onclick="switchView('learn', this)">📘 Learn Mode (Rules & Cards)</button>
+      <button class="nav-btn" data-view="admin" onclick="switchView('admin', this)">📊 Admin Dashboard</button>
+      <button class="nav-btn" data-view="protocol" onclick="switchView('protocol', this)">📋 Segregation Protocol</button>
+    </div>
+
+    <div class="cp-badge-box">
+      <span class="cp-badge">DESIGN THINKING CP6</span>
+      <p>Upgraded prototype with <strong>Learn Mode</strong>, <strong>Instant Classification Explanations</strong>, <strong>Mistake Review</strong>, and zero-lag SVG specimens.</p>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2>Waste Segregation Training Simulator</h2>
+        <p>Inspect each waste specimen and deposit it into the Green Wet Waste or Blue Dry Waste bin.</p>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-learn" onclick="switchView('learn', document.querySelector('[data-view=learn]'))">📘 Learn Mode</button>
+        <button class="btn" onclick="openGuideModal()">ℹ️ First-Time Guide</button>
+        <button class="btn btn-primary" onclick="restartSession()">↻ Restart Session</button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: SIMULATION ARENA -->
+    <section id="view-arena" class="view-section active">
+      <div class="control-bar">
+        <div class="control-group">
+          <label for="participantId">Participant ID</label>
+          <input type="text" id="participantId" value="P-2026-008" />
+        </div>
+
+        <div class="control-group">
+          <label>Difficulty</label>
+          <div class="diff-pills">
+            <button class="diff-btn" data-diff="Easy" onclick="setDifficulty('Easy', this)">Easy (10)</button>
+            <button class="diff-btn active" data-diff="Medium" onclick="setDifficulty('Medium', this)">Medium (15)</button>
+            <button class="diff-btn" data-diff="Hard" onclick="setDifficulty('Hard', this)">Hard / Tricky (20)</button>
+          </div>
+        </div>
+
+        <div class="mode-note" id="modeNote">Medium Mode: 15 everyday + borderline specimens with instant explanations.</div>
+      </div>
+
+      <!-- Awareness Tip Strip (Addresses Survey Feedback on Lack of Awareness & Dustbins) -->
+      <div class="awareness-strip">
+        <div id="awarenessText"><strong>💡 Daily Habit Tip:</strong> Don't have two separate plastic dustbins at home? Keep a regular bin for Wet Waste and hang a separate reusable bag on the side for Dry Waste ("Two Bins, One Bag").</div>
+        <button class="btn" style="padding:4px 10px; font-size:12px;" onclick="nextTip()">Next Tip →</button>
+      </div>
+
+      <!-- Instant Classification Feedback Banner (Addresses Survey Feedback on Instant Explanations) -->
+      <div id="instantFeedback" class="feedback-banner" role="status">
+        <div>
+          <div id="feedbackTitle" class="feedback-title"></div>
+          <div id="feedbackDesc" class="feedback-desc"></div>
+        </div>
+        <button class="btn" style="padding:5px 10px; font-size:12px;" onclick="hideFeedback()">Dismiss</button>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-title">Current Score</div>
+          <div class="kpi-val" id="kpiScore">0</div>
+          <div class="kpi-sub">+10 pts per accurate sort</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Classification Accuracy</div>
+          <div class="kpi-val" id="kpiAccuracy">100%</div>
+          <div class="kpi-sub" id="kpiCounts">0 Correct / 0 Wrong</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Simulation Progress</div>
+          <div class="kpi-val" id="kpiProgress">0%</div>
+          <div class="kpi-sub" id="kpiProgressSub">0 of 15 sorted</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Elapsed Time</div>
+          <div class="kpi-val" id="kpiTimer">00:00</div>
+          <div class="kpi-sub" id="kpiStatus">Active Session</div>
+        </div>
+      </div>
+
+      <!-- Main Sorting Area -->
+      <div class="arena-grid">
+        <!-- Left: Active Specimen Card -->
+        <div class="specimen-panel">
+          <div>
+            <div class="specimen-header">
+              <h3>Active Waste Specimen</h3>
+              <span class="item-counter" id="itemCounter">Item 1 / 15</span>
+            </div>
+
+            <div id="specimenCard" class="drag-card" draggable="true">
+              <span class="specimen-tag" id="specimenTag">SPECIMEN #01</span>
+              <div class="specimen-visual" id="specimenVisual"></div>
+              <div class="specimen-name" id="specimenName">Banana Peel</div>
+              <div class="specimen-clue" id="specimenClue">Inspect material composition before sorting.</div>
+            </div>
+          </div>
+
+          <div>
+            <p style="font-size:12px; color:var(--muted); text-align:center; margin-top:14px;">
+              Drag card onto a bin, click a bin, or use buttons / keys (<strong>1</strong> = Wet, <strong>2</strong> = Dry).
+            </p>
+            <div class="deposit-actions">
+              <button class="btn-wet" onclick="handleSort('Wet')">🟢 Deposit Wet (1)</button>
+              <button class="btn-dry" onclick="handleSort('Dry')">🔵 Deposit Dry (2)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Municipal Receptacles -->
+        <div class="bins-panel">
+          <div class="bins-header">
+            <h3>Municipal Source-Segregation Receptacles</h3>
+            <p>Drop biodegradable organic matter in Green and clean dry recyclables in Blue.</p>
+          </div>
+
+          <div class="bins-grid">
+            <!-- Green Wet Bin -->
+            <div id="binWet" class="bin-dropzone bin-wet" onclick="handleSort('Wet')">
+              <div>
+                <div class="bin-icon-wrap">🟢</div>
+                <div class="bin-title">WET WASTE</div>
+                <div class="bin-sub">Organic / Biodegradable</div>
+              </div>
+              <div class="bin-rules">
+                <strong>Includes:</strong> Fruit &amp; vegetable peels, cooked leftovers, eggshells, tea leaves, coffee grounds, wilted flowers, and food-soiled paper/tissues.
+              </div>
+              <div class="bin-count" id="wetBinCount">0 Items Deposited</div>
+            </div>
+
+            <!-- Blue Dry Bin -->
+            <div id="binDry" class="bin-dropzone bin-dry" onclick="handleSort('Dry')">
+              <div>
+                <div class="bin-icon-wrap">🔵</div>
+                <div class="bin-title">DRY WASTE</div>
+                <div class="bin-sub">Recyclable / Non-Organic</div>
+              </div>
+              <div class="bin-rules">
+                <strong>Includes:</strong> Clean plastic bottles, wrappers, cardboard boxes, newspapers, metal tins, aluminium cans, and glass bottles.
+              </div>
+              <div class="bin-count" id="dryBinCount">0 Items Deposited</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: LEARN MODE (CP6 Addition) -->
+    <section id="view-learn" class="view-section">
+      <div class="topbar" style="margin-bottom:14px;">
+        <div>
+          <h3 style="font-size:19px; font-weight:800;">📘 Interactive Learn Mode — Master Wet vs. Dry Rules</h3>
+          <p>Review category definitions and tricky borderline items before testing yourself in the Simulation Arena.</p>
+        </div>
+        <button class="btn btn-primary" onclick="switchView('arena', document.querySelector('[data-view=arena]'))">Start Simulation →</button>
+      </div>
+
+      <div class="learn-grid">
+        <div class="learn-card" style="border-top: 5px solid var(--wet);">
+          <h3 style="color:var(--wet);">🟢 Green Bin — Wet Waste (Biodegradable)</h3>
+          <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">Anything that comes from plants/animals or decomposes naturally into compost.</p>
+          <ul>
+            <li><strong>Kitchen Prep:</strong> Vegetable peels, fruit skins, stems, seeds, rotten produce.</li>
+            <li><strong>Cooked &amp; Dairy Scraps:</strong> Leftover rice, bread, bones, eggshells, spoiled food.</li>
+            <li><strong>Beverage &amp; Garden Waste:</strong> Used tea leaves, coffee grounds, fallen leaves, flowers.</li>
+            <li><strong>Borderline Rule:</strong> <em>Food-soiled paper napkins or greasy pizza boxes</em> go in Wet Waste because grease ruins paper recycling.</li>
+          </ul>
+        </div>
+
+        <div class="learn-card" style="border-top: 5px solid var(--dry);">
+          <h3 style="color:var(--dry);">🔵 Blue Bin — Dry Waste (Recyclable / Non-Organic)</h3>
+          <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">Clean, non-biodegradable materials that can be recovered, sorted, and recycled.</p>
+          <ul>
+            <li><strong>Plastics:</strong> Water bottles, milk pouches (rinsed), shampoo bottles, snack wrappers.</li>
+            <li><strong>Clean Paper &amp; Cardboard:</strong> Newspapers, notebooks, delivery cartons, tetra packs.</li>
+            <li><strong>Metals &amp; Glass:</strong> Aluminium soda cans, tin cans, glass jars, broken glass (wrapped).</li>
+            <li><strong>Borderline Rule:</strong> <em>Empty Tetra Paks and rinsed plastic containers</em> belong in Dry Waste once emptied of liquid/food.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="font-size:16px; font-weight:800; margin-bottom:12px;">Quick Reference Flashcards (Common &amp; Tricky Items)</h3>
+      <div class="flashcard-grid" id="learnFlashcards"></div>
+    </section>
+
+    <!-- VIEW 3: ADMIN DASHBOARD -->
+    <section id="view-admin" class="view-section">
+      <div class="topbar" style="margin-bottom:14px;">
+        <div>
+          <h3 style="font-size:19px; font-weight:800;">📊 Admin Evaluation Telemetry</h3>
+          <p>Participant performance logs and most frequently misclassified items stored in LocalStorage.</p>
+        </div>
+        <div class="top-actions">
+          <button class="btn" onclick="exportCSV()">⬇️ Export CSV</button>
+          <button class="btn btn-danger" onclick="resetAdminData()">🗑️ Reset Data</button>
+        </div>
+      </div>
+
+      <div class="admin-kpis">
+        <div class="kpi-card">
+          <div class="kpi-title">Total Sessions</div>
+          <div class="kpi-val" id="admSessions">0</div>
+          <div class="kpi-sub">Recorded CP6 evaluations</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Average Accuracy</div>
+          <div class="kpi-val" id="admAvgAcc">0%</div>
+          <div class="kpi-sub">Mean segregation precision</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Top Misclassified Item</div>
+          <div class="kpi-val" id="admTopError" style="font-size:17px;">None Yet</div>
+          <div class="kpi-sub">Highest user confusion item</div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <h4 style="margin-bottom:10px;">Participant Session Logs</h4>
+        <table>
+          <thead>
+            <tr>
+              <th>Participant ID</th>
+              <th>Date &amp; Time</th>
+              <th>Difficulty</th>
+              <th>Score</th>
+              <th>Accuracy</th>
+              <th>Time Taken</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody">
+            <tr><td colspan="6" style="text-align:center; color:var(--muted);">No completed sessions recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 4: PROTOCOL -->
+    <section id="view-protocol" class="view-section">
+      <div class="learn-card">
+        <h3>📋 Source-Segregation Protocol — "Two Bins, One Bag"</h3>
+        <p style="font-size:13.5px; color:var(--muted); margin:8px 0 14px;">
+          Municipal solid waste recovery fails when wet organic moisture contaminates dry recyclables. Separating waste at the source ensures wet waste becomes compost/biogas while dry waste is cleanly recycled.
+        </p>
+        <ul style="margin-bottom:14px;">
+          <li><strong>Step 1 — Inspect Material Composition:</strong> Check whether the item is organic/biodegradable or synthetic/recyclable.</li>
+          <li><strong>Step 2 — Check for Food Contamination:</strong> Clean paper/cardboard is Dry Waste; wet or oil-soaked paper is Wet Waste.</li>
+          <li><strong>Step 3 — Deposit &amp; Review Feedback:</strong> Use the instant explanation banner after each drop to understand edge cases, and inspect the Mistake Review summary at the end of every round.</li>
+        </ul>
+        <button class="btn btn-primary" onclick="switchView('arena', document.querySelector('[data-view=arena]'))">Return to Simulation Arena</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- END-OF-SESSION SUMMARY & MISTAKE REVIEW MODAL (CP6 Upgrade) -->
+<div id="summaryModal" class="modal-backdrop">
+  <div class="modal">
+    <h2>🎉 Simulation Assessment Complete</h2>
+    <p id="summarySub" style="font-size:13px; color:var(--muted);">Participant ID: P-2026-008</p>
+
+    <div class="summary-stats">
+      <div class="stat-box"><strong id="sumScore">0</strong><span>Final Score</span></div>
+      <div class="stat-box"><strong id="sumAcc">0%</strong><span>Accuracy</span></div>
+      <div class="stat-box"><strong id="sumCorrect">0/0</strong><span>Correct Sorts</span></div>
+      <div class="stat-box"><strong id="sumTime">00:00</strong><span>Time Taken</span></div>
+    </div>
+
+    <!-- Dedicated Mistake Review Section (Directly addresses Survey Request) -->
+    <div id="mistakeReviewSection" class="mistake-box">
+      <h4>🔍 Mistake Review — Items to Improve</h4>
+      <div id="mistakeList"></div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+      <button class="btn" onclick="closeSummaryAndAdmin()">View Admin Dashboard</button>
+      <button class="btn btn-primary" onclick="closeSummaryAndRestart()">Next Participant Session →</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIRST-TIME GUIDE MODAL -->
+<div id="guideModal" class="modal-backdrop">
+  <div class="modal">
+    <h2>👋 Welcome to Two Bins, One Bag (CP6)</h2>
+    <p style="font-size:13.5px; color:var(--muted); margin:8px 0 14px;">
+      This upgraded simulator addresses survey feedback by teaching you the rules before and during sorting:
+    </p>
+    <ul style="padding-left:18px; font-size:13.5px; margin-bottom:16px;">
+      <li style="margin-bottom:6px;"><strong>Learn Mode:</strong> New to waste sorting? Click <em>Learn Mode</em> in the sidebar to inspect examples first.</li>
+      <li style="margin-bottom:6px;"><strong>Instant Explanations:</strong> Every sort immediately explains <em>why</em> the item belongs in the Wet or Dry bin.</li>
+      <li style="margin-bottom:6px;"><strong>Multiple Controls:</strong> Drag the specimen card onto a bin, click directly on a bin, click the buttons, or press <strong>1</strong> (Wet) / <strong>2</strong> (Dry).</li>
+      <li><strong>Mistake Review:</strong> At the end of the round, review every item you missed with clear explanations.</li>
+    </ul>
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button class="btn btn-learn" onclick="document.getElementById('guideModal').classList.remove('open'); switchView('learn', document.querySelector('[data-view=learn]'))">Open Learn Mode</button>
+      <button class="btn btn-primary" onclick="document.getElementById('guideModal').classList.remove('open')">Start Sorting</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Instant zero-lag specimen database (includes everyday & tricky borderline items)
+  const SPECIMENS = [
+    { id: 1, name: "Banana Peel", category: "Wet", emoji: "🍌", clue: "Fresh fruit skin, high moisture content", reason: "Fruit peels are 100% biodegradable organic matter and break down rapidly into compost." },
+    { id: 2, name: "Crushed Plastic Water Bottle", category: "Dry", emoji: "🧴", clue: "Empty PET polymer bottle", reason: "Clean PET plastic is non-biodegradable and goes into Dry Waste for mechanical recycling." },
+    { id: 3, name: "Used Tea Leaves & Filter Bag", category: "Wet", emoji: "🫖", clue: "Damp organic kitchen residue", reason: "Tea leaves and natural paper tea bags decompose organically in Wet Waste." },
+    { id: 4, name: "Newspaper & Office Paper", category: "Dry", emoji: "📰", clue: "Clean, dry cellulose sheets", reason: "Dry, unsoiled paper fibers can be pulped and recycled into new paper products." },
+    { id: 5, name: "Crushed Eggshells", category: "Wet", emoji: "🥚", clue: "Organic kitchen food scrap", reason: "Eggshells are natural organic waste rich in calcium and belong in Wet Waste." },
+    { id: 6, name: "Aluminium Beverage Can", category: "Dry", emoji: "🥫", clue: "Empty metallic drink container", reason: "Aluminium cans are infinitely recyclable metals and belong in the Blue Dry Waste bin." },
+    { id: 7, name: "Leftover Cooked Rice & Curry", category: "Wet", emoji: "🍛", clue: "Perishable cooked food waste", reason: "Cooked food scraps attract pests and contaminate recyclables if mixed with dry waste; they go in Wet Waste." },
+    { id: 8, name: "Cardboard Delivery Box", category: "Dry", emoji: "📦", clue: "Clean flattened corrugated carton", reason: "Clean corrugated cardboard is high-value Dry Waste for paper mills." },
+    { id: 9, name: "Greasy Food-Soiled Pizza Box", category: "Wet", emoji: "🍕", clue: "Cardboard soaked with oil and cheese", reason: "Tricky item! Once paper/cardboard is soaked with food grease, it cannot be recycled and must go in Wet Waste." },
+    { id: 10, name: "Empty Juice Tetra Pak", category: "Dry", emoji: "🧃", clue: "Rinsed multi-layer beverage carton", reason: "Tricky item! Empty, flattened Tetra Paks are collected in Dry Waste for specialized carton recycling." },
+    { id: 11, name: "Vegetable Peels & Stems", category: "Wet", emoji: "🥕", clue: "Raw kitchen vegetable trimmings", reason: "Raw vegetable scraps are classic biodegradable Wet Waste ideal for composting." },
+    { id: 12, name: "Glass Jam Jar", category: "Dry", emoji: "🫙", clue: "Empty, rinsed glass container", reason: "Glass is 100% recyclable and non-biodegradable, making it Dry Waste." },
+    { id: 13, name: "Wilted Puja / Garden Flowers", category: "Wet", emoji: "🌼", clue: "Natural plant petals and stems", reason: "Flowers and leaves are organic plant matter that decompose naturally in Wet Waste." },
+    { id: 14, name: "Plastic Chips Wrapper", category: "Dry", emoji: "🛍️", clue: "Multi-layered dry snack pouch", reason: "Snack wrappers are non-biodegradable plastic film and belong in Dry Waste." },
+    { id: 15, name: "Used Paper Napkin / Tissue", category: "Wet", emoji: "🧻", clue: "Soiled tissue paper after eating", reason: "Tricky item! Soiled tissues and napkins are contaminated with food/moisture and go in Wet Waste." },
+    { id: 16, name: "Rinsed Milk Pouch", category: "Dry", emoji: "🥛", clue: "Empty LDPE plastic milk packet", reason: "Once rinsed and drained, plastic milk pouches are clean Dry Waste recyclables." },
+    { id: 17, name: "Coconut Shell & Husk", category: "Wet", emoji: "🥥", clue: "Hard organic plant fiber", reason: "Tricky item! Though hard, coconut shells are natural plant material and belong in Wet Waste." },
+    { id: 18, name: "Metal Tin Container", category: "Dry", emoji: "🥫", clue: "Empty steel food tin", reason: "Steel and tin containers are recyclable metals and go in Blue Dry Waste." },
+    { id: 19, name: "Coffee Grounds", category: "Wet", emoji: "☕", clue: "Moist brewed coffee residue", reason: "Used coffee grounds are nitrogen-rich organic matter ideal for Wet Waste composting." },
+    { id: 20, name: "Broken Plastic Pen", category: "Dry", emoji: "🖊️", clue: "Hard synthetic plastic body", reason: "Non-biodegradable hard plastic belongs in Dry Waste rather than organic Wet Waste." }
+  ];
+
+  const AWARENESS_TIPS = [
+    "💡 Daily Habit Tip: Don't have two plastic bins? Use one bin for Wet Waste and hang a separate bag on the side for Dry Waste ('Two Bins, One Bag').",
+    "💧 Contamination Rule: Always drain liquids from bottles and cartons before placing them in the Blue Dry Waste bin.",
+    "🍕 Borderline Rule: Clean paper goes in Blue (Dry), but oil- or food-soaked paper tissues and pizza boxes go in Green (Wet).",
+    "🔬 Smart Bin Concept: Real-world automated sorting bins use capacitive moisture sensors to detect high water content in Wet Waste!"
+  ];
+
+  const DIFF_COUNTS = { Easy: 10, Medium: 15, Hard: 20 };
+
+  let currentDifficulty = "Medium";
+  let sessionItems = [];
+  let currentIndex = 0;
+  let score = 0;
+  let correctCount = 0;
+  let wrongCount = 0;
+  let wetCount = 0;
+  let dryCount = 0;
+  let sessionLog = [];
+  let secondsElapsed = 0;
+  let timerInterval = null;
+  let tipIndex = 0;
+
+  // Initialize
+  function initApp() {
+    renderLearnCards();
+    setupDragAndDrop();
+    renderAdminDashboard();
+    restartSession();
+  }
+
+  function switchView(viewName, btnEl) {
+    document.querySelectorAll(".view-section").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + viewName).classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+    if (viewName === "admin") renderAdminDashboard();
+  }
+
+  function setDifficulty(diff, btnEl) {
+    currentDifficulty = diff;
+    document.querySelectorAll(".diff-btn").forEach(b => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+    const count = DIFF_COUNTS[diff];
+    document.getElementById("modeNote").textContent =
+      diff === "Easy" ? `Easy Mode: ${count} everyday household items.` :
+      diff === "Medium" ? `Medium Mode: ${count} everyday + borderline specimens with instant explanations.` :
+      `Hard Mode: All ${count} items including tricky composite & food-soiled edge cases.`;
+    restartSession();
+  }
+
+  function restartSession() {
+    clearInterval(timerInterval);
+    secondsElapsed = 0;
+    currentIndex = 0;
+    score = 0;
+    correctCount = 0;
+    wrongCount = 0;
+    wetCount = 0;
+    dryCount = 0;
+    sessionLog = [];
+
+    const total = DIFF_COUNTS[currentDifficulty];
+    // Shuffle subset
+    const pool = [...SPECIMENS].slice(0, total);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    sessionItems = pool;
+
+    hideFeedback();
+    updateKPIs();
+    renderCurrentSpecimen();
+
+    timerInterval = setInterval(() => {
+      secondsElapsed++;
+      document.getElementById("kpiTimer").textContent = formatTime(secondsElapsed);
+    }, 1000);
+  }
+
+  function renderCurrentSpecimen() {
+    const total = sessionItems.length;
+    if (currentIndex >= total) {
+      finishSession();
+      return;
+    }
+    const item = sessionItems[currentIndex];
+    document.getElementById("itemCounter").textContent = `Item ${currentIndex + 1} / ${total}`;
+    document.getElementById("specimenTag").textContent = `SPECIMEN #${String(currentIndex + 1).padStart(2, "0")}`;
+    document.getElementById("specimenVisual").innerHTML = `<span style="font-size:68px; line-height:1;">${item.emoji}</span>`;
+    document.getElementById("specimenName").textContent = item.name;
+    document.getElementById("specimenClue").textContent = item.clue;
+  }
+
+  function handleSort(chosenBin) {
+    if (currentIndex >= sessionItems.length) return;
+    const item = sessionItems[currentIndex];
+    const isCorrect = item.category === chosenBin;
+
+    if (chosenBin === "Wet") wetCount++;
+    else dryCount++;
+
+    if (isCorrect) {
+      score += 10;
+      correctCount++;
+      showFeedback(
+        true,
+        `✅ Correct! "${item.name}" → ${item.category} Waste (+10 pts)`,
+        item.reason
+      );
+    } else {
+      wrongCount++;
+      showFeedback(
+        false,
+        `❌ Incorrect: "${item.name}" belongs in ${item.category} Waste (You selected ${chosenBin})`,
+        item.reason
+      );
+    }
+
+    sessionLog.push({
+      name: item.name,
+      emoji: item.emoji,
+      chosen: chosenBin,
+      correctCategory: item.category,
+      isCorrect,
+      reason: item.reason
+    });
+
+    currentIndex++;
+    updateKPIs();
+    renderCurrentSpecimen();
+  }
+
+  function showFeedback(isCorrect, title, desc) {
+    const banner = document.getElementById("instantFeedback");
+    banner.className = "feedback-banner show " + (isCorrect ? "correct" : "wrong");
+    document.getElementById("feedbackTitle").textContent = title;
+    document.getElementById("feedbackDesc").textContent = desc;
+  }
+
+  function hideFeedback() {
+    document.getElementById("instantFeedback").className = "feedback-banner";
+  }
+
+  function updateKPIs() {
+    const total = sessionItems.length;
+    const sorted = correctCount + wrongCount;
+    const acc = sorted === 0 ? 100 : Math.round((correctCount / sorted) * 100);
+    const prog = Math.round((sorted / total) * 100);
+
+    document.getElementById("kpiScore").textContent = score;
+    document.getElementById("kpiAccuracy").textContent = `${acc}%`;
+    document.getElementById("kpiCounts").textContent = `${correctCount} Correct / ${wrongCount} Wrong`;
+    document.getElementById("kpiProgress").textContent = `${prog}%`;
+    document.getElementById("kpiProgressSub").textContent = `${sorted} of ${total} sorted`;
+    document.getElementById("wetBinCount").textContent = `${wetCount} Items Deposited`;
+    document.getElementById("dryBinCount").textContent = `${dryCount} Items Deposited`;
+  }
+
+  function finishSession() {
+    clearInterval(timerInterval);
+    document.getElementById("kpiStatus").textContent = "Completed";
+    const total = sessionItems.length;
+    const acc = Math.round((correctCount / total) * 100);
+    const pid = document.getElementById("participantId").value.trim() || "P-ANON";
+    const timeStr = formatTime(secondsElapsed);
+
+    // Populate Summary Modal
+    document.getElementById("summarySub").textContent = `Participant ID: ${pid} • Mode: ${currentDifficulty}`;
+    document.getElementById("sumScore").textContent = score;
+    document.getElementById("sumAcc").textContent = `${acc}%`;
+    document.getElementById("sumCorrect").textContent = `${correctCount}/${total}`;
+    document.getElementById("sumTime").textContent = timeStr;
+
+    // Populate Mistake Review
+    const mistakes = sessionLog.filter(x => !x.isCorrect);
+    const mistakeBox = document.getElementById("mistakeReviewSection");
+    const mistakeList = document.getElementById("mistakeList");
+
+    if (mistakes.length === 0) {
+      mistakeBox.style.background = "#ecfdf5";
+      mistakeBox.style.borderColor = "#86efac";
+      mistakeBox.querySelector("h4").style.color = "#166534";
+      mistakeBox.querySelector("h4").textContent = "🌟 Perfect Segregation! Zero Mistakes Made";
+      mistakeList.innerHTML = `<p style="font-size:13px; color:#14532d;">Every single item was sorted into the right municipal bin.</p>`;
+    } else {
+      mistakeBox.style.background = "#fef2f2";
+      mistakeBox.style.borderColor = "#fecaca";
+      mistakeBox.querySelector("h4").style.color = "#991b1b";
+      mistakeBox.querySelector("h4").textContent = `🔍 Mistake Review (${mistakes.length} Misclassified Item${mistakes.length > 1 ? "s" : ""})`;
+      mistakeList.innerHTML = mistakes.map(m => `
+        <div class="mistake-item">
+          <strong>${m.emoji} ${m.name}</strong> — You chose <strong>${m.chosen}</strong>, Correct Bin: <strong>${m.correctCategory} Waste</strong><br/>
+          <span style="color:#52635e;">Why: ${m.reason}</span>
+        </div>
+      `).join("");
+    }
+
+    saveSessionRecord({
+      pid,
+      date: new Date().toLocaleString(),
+      difficulty: currentDifficulty,
+      score,
+      accuracy: acc,
+      time: timeStr,
+      mistakes: mistakes.map(m => m.name)
+    });
+
+    document.getElementById("summaryModal").classList.add("open");
+  }
+
+  function closeSummaryAndRestart() {
+    document.getElementById("summaryModal").classList.remove("open");
+    restartSession();
+  }
+
+  function closeSummaryAndAdmin() {
+    document.getElementById("summaryModal").classList.remove("open");
+    switchView("admin", document.querySelector("[data-view=admin]"));
+  }
+
+  // Drag & Drop + Keyboard Shortcuts
+  function setupDragAndDrop() {
+    const card = document.getElementById("specimenCard");
+    const wetBin = document.getElementById("binWet");
+    const dryBin = document.getElementById("binDry");
+
+    card.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("text/plain", "specimen");
+    });
+
+    [
+      { el: wetBin, type: "Wet" },
+      { el: dryBin, type: "Dry" }
+    ].forEach(({ el, type }) => {
+      el.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        el.classList.add("drag-over");
+      });
+      el.addEventListener("dragleave", () => el.classList.remove("drag-over"));
+      el.addEventListener("drop", (e) => {
+        e.preventDefault();
+        el.classList.remove("drag-over");
+        handleSort(type);
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!document.getElementById("view-arena").classList.contains("active")) return;
+      if (document.activeElement.tagName === "INPUT") return;
+      if (e.key === "1" || e.key === "ArrowLeft") handleSort("Wet");
+      if (e.key === "2" || e.key === "ArrowRight") handleSort("Dry");
+    });
+  }
+
+  // Learn Mode Flashcards
+  function renderLearnCards() {
+    const grid = document.getElementById("learnFlashcards");
+    grid.innerHTML = SPECIMENS.map(s => `
+      <div class="flashcard">
+        <span class="flashcard-badge ${s.category === "Wet" ? "badge-wet" : "badge-dry"}">
+          ${s.category === "Wet" ? "🟢 WET WASTE" : "🔵 DRY WASTE"}
+        </span>
+        <div style="font-size:28px; margin:4px 0;">${s.emoji}</div>
+        <div style="font-weight:800; font-size:14.5px; margin-bottom:4px;">${s.name}</div>
+        <div style="font-size:12.5px; color:var(--muted);">${s.reason}</div>
+      </div>
+    `).join("");
+  }
+
+  function nextTip() {
+    tipIndex = (tipIndex + 1) % AWARENESS_TIPS.length;
+    document.getElementById("awarenessText").innerHTML = AWARENESS_TIPS[tipIndex];
+  }
+
+  function openGuideModal() {
+    document.getElementById("guideModal").classList.add("open");
+  }
+
+  function formatTime(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  // LocalStorage Admin Telemetry
+  function getRecords() {
+    try { return JSON.parse(localStorage.getItem("cp6_records") || "[]"); }
+    catch { return []; }
+  }
+
+  function saveSessionRecord(rec) {
+    const list = getRecords();
+    list.unshift(rec);
+    localStorage.setItem("cp6_records", JSON.stringify(list));
+  }
+
+  function renderAdminDashboard() {
+    const list = getRecords();
+    document.getElementById("admSessions").textContent = list.length;
+
+    if (list.length === 0) {
+      document.getElementById("admAvgAcc").textContent = "0%";
+      document.getElementById("admTopError").textContent = "None Yet";
+      document.getElementById("adminTableBody").innerHTML =
+        `<tr><td colspan="6" style="text-align:center; color:var(--muted);">No completed sessions recorded yet.</td></tr>`;
+      return;
+    }
+
+    const avgAcc = Math.round(list.reduce((sum, r) => sum + r.accuracy, 0) / list.length);
+    document.getElementById("admAvgAcc").textContent = `${avgAcc}%`;
+
+    const errCounts = {};
+    list.forEach(r => (r.mistakes || []).forEach(m => { errCounts[m] = (errCounts[m] || 0) + 1; }));
+    const topErr = Object.entries(errCounts).sort((a, b) => b[1] - a[1])[0];
+    document.getElementById("admTopError").textContent = topErr ? `${topErr[0]} (${topErr[1]}x)` : "None";
+
+    document.getElementById("adminTableBody").innerHTML = list.map(r => `
+      <tr>
+        <td><strong>${r.pid}</strong></td>
+        <td>${r.date}</td>
+        <td>${r.difficulty}</td>
+        <td>${r.score}</td>
+        <td>${r.accuracy}%</td>
+        <td>${r.time}</td>
+      </tr>
+    `).join("");
+  }
+
+  function exportCSV() {
+    const list = getRecords();
+    if (!list.length) return alert("No records to export.");
+    const rows = [["Participant ID", "Date", "Difficulty", "Score", "Accuracy (%)", "Time Taken", "Misclassified Items"]];
+    list.forEach(r => rows.push([r.pid, `"${r.date}"`, r.difficulty, r.score, r.accuracy, r.time, `"${(r.mistakes || []).join("; ")}"`]));
+    const blob = new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "cp6_waste_segregation_logs.csv";
+    a.click();
+  }
+
+  function resetAdminData() {
+    if (confirm("Erase all saved participant telemetry records?")) {
+      localStorage.removeItem("cp6_records");
+      renderAdminDashboard();
+    }
+  }
+
+  initApp();
+</script>
+</body>
+</html>    anylse the code and make more attractive in details version and all do in html file
+
+I analyzed your CP6 prototype and created an upgraded, self-contained HTML version at two-bins-one-bag-cp6.html (kept separate from index.html, which belongs to the existing AquaFind project in this folder).
+
+1. Analysis of the Original Code
+What Already Worked Well
+Clean Single-File Architecture: Zero external dependencies, responsive grid layout (app-shell, arena-grid, bins-grid), and smooth view switching between Arena, Learn Mode, Admin Dashboard, and Protocol.
+Survey-Aligned UX: Directly addresses real user barriers with the "Two Bins, One Bag" tip banner, Learn Mode, Instant Classification Feedback, and End-of-Round Mistake Review.
+Accessible Multi-Input Sorting: Supports drag-and-drop, bin click, explicit deposit buttons, and keyboard shortcuts (1 / ArrowLeft, 2 / ArrowRight).
+Gaps & Bugs Found
+Emoji vs. SVG Mismatch: The sidebar advertised "zero-lag SVG specimens", but SPECIMENS rendered raw OS emojis (🍌, 🧴, 🍕, etc.), which lack consistent realism across browsers.
+kpiStatus State Bug on Restart: finishSession() set #kpiStatus to "Completed", but restartSession() never reset it back to "Active Session".
+Difficulty Pool Bias: SPECIMENS.slice(0, total) meant Easy (10) always sampled items 1–10 (including tricky #9/#10) and never mixed in items 11–20.
+Modal Keystroke Leak: Pressing 1 or 2 while #summaryModal or #guideModal was open still triggered handleSort() in the background.
+Limited Specimen & Admin Depth: No material/moisture/contamination inspection data, no streak mechanic, no Learn Mode filters/search, and no visual breakdown charts in the Admin Dashboard.
+2. Detailed Upgrades Implemented in two-bins-one-bag-cp6.html
+20 Custom Vector SVG Specimens & Municipal Bin Artwork (SVG_ART):
+Replaced emoji icons with bespoke multi-layered inline SVGs for all 20 waste items (e.g., oil-stained pizza box, rinsed milk pouch, aluminium can, coconut shell, tea bag) plus custom vector Green Wet & Blue Dry bins.
+Realistic Material Inspection Telemetry:
+Each specimen card now displays Material, Moisture, Soiled / Oil status, a Standard vs. Tricky Borderline badge, and an on-demand Inspection Hint (H).
+Enhanced Gameplay & Feedback:
+Added Streak Tracking (+2 bonus pts starting at streak ≥ 3), animated progress bar, recent-sort history chips (✓ / ✕), card shake animation on errors, optional Web Audio feedback chimes (ON 🔊 / OFF 🔇), and actionable Prep Tips inside the instant feedback banner.
+Fixed kpiStatus reset on restart, curated balanced pools per difficulty (Easy uses standard items, Medium mixes standard + tricky, Hard includes all 20), and guarded keyboard shortcuts when modals are open.
+Interactive Learn Mode Filters & Search:
+Filter the 20 SVG flashcards by All, 🟢 Wet Only, 🔵 Dry Only, or ⚠️ Tricky Borderline, plus live keyword search and per-item Prep guidance.
+Upgraded Admin Dashboard & Protocol:
+Added 4 KPI cards (Sessions, Avg Accuracy, Avg Score, Top Misclassified Item), pure-CSS bar charts (Top Misclassified Specimens & Accuracy by Difficulty Mode), mode/Participant ID table filtering, and a misclassified-items column alongside CSV export.
+Expanded the Protocol tab into a 3-step visual workflow.
+Verification
+Verified JavaScript syntax and DOM references in two-bins-one-bag-cp6.html via Node (JS OK | Checked IDs: 59 | Missing IDs: []).
+You can open two-bins-one-bag-cp6.html directly in any browser (works offline via file:// or localhost).
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TWO BINS, ONE BAG — Realistic Waste Segregation Simulator (CP6 Pro)</title>
+  <style>
+    :root {
+      --bg: #eef4f2;
+      --bg-accent: #e1ece8;
+      --surface: #ffffff;
+      --surface-alt: #f7faf9;
+      --surface-glass: rgba(255, 255, 255, 0.88);
+      --border: #d5e2dd;
+      --border-strong: #b7cbc4;
+      --text: #10231e;
+      --muted: #4f6660;
+      --primary: #0f766e;
+      --primary-light: #14b8a6;
+      --primary-dark: #115e59;
+      --wet: #15803d;
+      --wet-bright: #22c55e;
+      --wet-bg: #ecfdf5;
+      --wet-bg-deep: #d1fae5;
+      --wet-border: #86efac;
+      --dry: #1d4ed8;
+      --dry-bright: #3b82f6;
+      --dry-bg: #eff6ff;
+      --dry-bg-deep: #dbeafe;
+      --dry-border: #93c5fd;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --shadow-sm: 0 2px 8px rgba(16, 35, 30, 0.05);
+      --shadow: 0 10px 28px rgba(16, 35, 30, 0.08);
+      --shadow-lg: 0 20px 48px rgba(16, 35, 30, 0.14);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 85%, rgba(37, 99, 235, 0.08), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font-family: inherit; }
+    /* Layout Shell */
+two-bins-one-bag-cp6.html
